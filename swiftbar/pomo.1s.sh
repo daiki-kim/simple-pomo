@@ -12,9 +12,7 @@ LOG="$HOME/.pomo/log"
 FONT="font=Menlo size=13"
 # Stop action (invoked from the menu)
 if [[ $1 == stop && -f $STATE ]]; then
-  read -r _ _ _ pid _ < "$STATE"
-  rm -f "$STATE"   # marks the session as aborted
-  /usr/bin/pkill -TERM -P "$pid" -x timer
+  rm -f "$STATE"   # the running bar sees this and aborts
   exit 0
 fi
 
@@ -28,9 +26,9 @@ if [[ -f $STATE ]]; then
   left=$(( end - $(date +%s) )); (( left < 0 )) && left=0
   mmss=$(printf '%02d:%02d' $((left / 60)) $((left % 60)))
   if [[ $mode == work ]]; then
-    icon="⚡"; name="FOCUS"; color="#FFB000,#FFC94D"
+    icon="⚡"; name="FOCUS"; color="#FF9F0A,#FFD60A"
   else
-    icon="🔋"; name="RECHARGE"; color="#30D158,#5AE27A"
+    icon="🔋"; name="RECHARGE"; color="#1F9D55,#7EE081"
   fi
 
   echo "$icon $mmss | $FONT"

@@ -9,15 +9,18 @@
 #
 # Config (set before sourcing):
 #   POMO_WORK=50m  POMO_REST=10m  POMO_SHORT_WORK=25m  POMO_SHORT_REST=5m
+#   POMO_WORK_COLORS="#FF9F0A #FFD60A"  POMO_REST_COLORS="#1F9D55 #7EE081"
 #   POMO_ICON   image path for the notification icon (optional)
 #   POMO_SOUND  macOS notification sound (default: Crystal)
 #
 # State for the SwiftBar plugin: ~/.pomo/state   Log: ~/.pomo/log
 
-zmodload zsh/datetime   # EPOCHSECONDS
+zmodload zsh/datetime zsh/zselect   # EPOCHSECONDS, strftime / sub-second sleep
 
 POMO_DIR="$HOME/.pomo"
 : ${POMO_WORK:=50m} ${POMO_REST:=10m} ${POMO_SHORT_WORK:=25m} ${POMO_SHORT_REST:=5m}
+: ${POMO_WORK_COLORS:="#FF9F0A #FFD60A"}   # amber -> yellow
+: ${POMO_REST_COLORS:="#1F9D55 #7EE081"}   # green -> light green
 : ${POMO_SOUND:=Crystal}
 
 # "1h30m" / "50m" / "90s" -> seconds
@@ -29,6 +32,45 @@ _pomo_secs() {
     d=${d#$MATCH}
   done
   [[ -z $d && $total -gt 0 ]] && print $total
+}
+
+_pomo_rgb() { print $(( 16#${1[2,3]} )) $(( 16#${1[4,5]} )) $(( 16#${1[6,7]} )) }
+
+# _pomo_bar <label> <end_epoch> <total_secs> <from_hex> <to_hex>
+# Draws a gradient progress bar until the end time.
+# Returns 1 if aborted (Ctrl-C or `pomo stop`).
+_pomo_bar() {
+  setopt localoptions localtraps
+  local label=$1 end=$2 total=$3
+  local -a c1=($(_pomo_rgb $4)) c2=($(_pomo_rgb $5)) cells
+  local width=$(( COLUMNS > 80 ? 40 : COLUMNS - 40 )) i r g b
+  (( width < 10 )) && width=10
+
+  # precompute one colored cell per column
+  for (( i = 0; i < width; i++ )); do
+    r=$(( c1[1] + (c2[1] - c1[1]) * i / (width - 1) ))
+    g=$(( c1[2] + (c2[2] - c1[2]) * i / (width - 1) ))
+    b=$(( c1[3] + (c2[3] - c1[3]) * i / (width - 1) ))
+    cells+=($'\e'"[38;2;${r};${g};${b}m█")
+  done
+
+  local aborted=0 left elapsed filled ends=$(strftime %H:%M $end)
+  trap 'aborted=1' INT
+  print -n '\e[?25l'   # hide cursor
+  while true; do
+    left=$(( end - EPOCHSECONDS )); (( left < 0 )) && left=0
+    elapsed=$(( total - left ))
+    filled=$(( elapsed * width / total ))
+    printf '\r\e[K\e[1m%s\e[0m  %s\e[38;5;238m%s\e[0m %3d%%  %02d:%02d left \e[38;5;244m· ends %s\e[0m' \
+      "$label" "${(j::)cells[1,filled]}" "${(l:width-filled::░:)}" \
+      $(( elapsed * 100 / total )) $(( left / 60 )) $(( left % 60 )) $ends
+    (( left == 0 )) && break
+    [[ -f $POMO_DIR/state ]] || aborted=1   # `pomo stop`
+    (( aborted )) && break
+    zselect -t 50 2>/dev/null   # 0.5s; Ctrl-C interrupts it
+  done
+  print '\e[?25h'      # show cursor + newline
+  (( ! aborted ))
 }
 
 _pomo_notify() {
@@ -43,15 +85,16 @@ _pomo_notify() {
 
 # _pomo_run <work|rest> <dur> [round]
 _pomo_run() {
-  local mode=$1 dur=$2 round=$3 label title msg secs end
+  local mode=$1 dur=$2 round=$3 label title msg colors secs end
 
   if [[ $mode == work ]]; then
     label="⚡ FOCUS";    title="⚡ Focus block complete"; msg="Session closed. Recharge 🔋"
+    colors=$POMO_WORK_COLORS
   else
     label="🔋 RECHARGE"; title="🔋 Fully charged";        msg="Back to deep work ⚡"
+    colors=$POMO_REST_COLORS
   fi
 
-  (( $+commands[timer] )) || { print "pomo: 'timer' not found (brew install caarlos0/tap/timer)"; return 1 }
   secs=$(_pomo_secs $dur) || { print "pomo: invalid duration '$dur'"; return 1 }
   if [[ -f $POMO_DIR/state ]] && kill -0 ${$(<$POMO_DIR/state)[4]} 2>/dev/null; then
     print "pomo: already running (pomo status / pomo stop)"; return 1
@@ -63,12 +106,7 @@ _pomo_run() {
   trap "rm -f $POMO_DIR/state; print -n '\e]0;\a'" EXIT
   print -n "\e]0;$label · $dur\a"   # tab title
 
-  timer -n "$label" $dur
-  # timer exits 0 even when killed: `pomo stop` removes the state file,
-  # quitting the TUI early leaves the end time unreached
-  if [[ ! -f $POMO_DIR/state ]] || (( EPOCHSECONDS < end )); then
-    print -P "%F{244}⏹ aborted%f"; return 1
-  fi
+  _pomo_bar "$label" $end $secs ${=colors} || { print -P "%F{244}⏹ aborted%f"; return 1 }
 
   _pomo_notify "$title" "$msg"
   print "$(date '+%F %H:%M') $mode $dur" >> $POMO_DIR/log
@@ -134,8 +172,8 @@ pomo() {
     stop)
       local -a reply
       _pomo_state || { print "pomo: not running"; return 1 }
-      rm -f $POMO_DIR/state   # marks the session as aborted
-      pkill -TERM -P $reply[4] -x timer; print -P "%F{244}⏹ stopped%f" ;;
+      rm -f $POMO_DIR/state   # the running bar sees this and aborts
+      print -P "%F{244}⏹ stopped%f" ;;
     today)   print "$(_pomo_today) focus blocks today" ;;
     h|help|-h|--help) _pomo_help ;;
     *) print "pomo: unknown command '$cmd'\n"; _pomo_help; return 1 ;;

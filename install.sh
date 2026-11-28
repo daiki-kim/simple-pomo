@@ -15,7 +15,6 @@ else
 fi
 
 # 2. dependencies
-command -v timer >/dev/null || echo "! 'timer' not found: brew install caarlos0/tap/timer"
 command -v terminal-notifier >/dev/null || echo "· optional: brew install terminal-notifier (falls back to osascript)"
 
 # 3. SwiftBar plugin (optional)
