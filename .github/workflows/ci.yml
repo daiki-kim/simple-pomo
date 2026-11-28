@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - name: zsh syntax
+        run: for f in simple-pomo.plugin.zsh docs/demo/setup.zsh; do zsh -n "$f"; done
+      - name: ShellCheck
+        run: shellcheck install.sh swiftbar/pomo.1s.sh
+      - name: Smoke test
+        run: |
+          zsh -fc '
+            setopt errexit
+            source ./simple-pomo.plugin.zsh
+            POMO_DIR=$(mktemp -d)
+            pomo version
+            pomo help >/dev/null
+            [[ $(_pomo_secs 1h30m) == 5400 ]]
+            if _pomo_secs 5x; then exit 1; fi
+            pomo status
+          '

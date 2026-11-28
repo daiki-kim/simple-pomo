@@ -5,7 +5,7 @@
 #   pomo rest  [dur]      break           alias: r
 #   pomo cycle [w] [r]    focus/break loop alias: c
 #   pomo -s <cmd>         use short presets
-#   pomo status | stop | today | help
+#   pomo status | stop | today | version | help
 #
 # Config (set before sourcing):
 #   POMO_WORK=50m  POMO_REST=10m  POMO_SHORT_WORK=25m  POMO_SHORT_REST=5m
@@ -17,6 +17,7 @@
 
 zmodload zsh/datetime zsh/zselect   # EPOCHSECONDS, strftime / sub-second sleep
 
+POMO_VERSION="0.1.0"
 POMO_DIR="$HOME/.pomo"
 : ${POMO_WORK:=50m} ${POMO_REST:=10m} ${POMO_SHORT_WORK:=25m} ${POMO_SHORT_REST:=5m}
 : ${POMO_WORK_COLORS:="#FF9F0A #FFD60A"}   # amber -> yellow
@@ -44,7 +45,9 @@ _pomo_bar() {
   local icon=$1 name=${(r:8:)2} dur=$3 end=$4 total=$5
   local label="$icon $name"
   local -a c1=($(_pomo_rgb $6)) c2=($(_pomo_rgb $7)) cells
-  local width=$(( COLUMNS > 80 ? 40 : COLUMNS - 40 )) i r g b
+  # the rest of the line takes ~45 cols; never wrap (wrapping breaks \r redraws)
+  local width=$(( ${COLUMNS:-80} - 46 )) i r g b
+  (( width > 40 )) && width=40
   (( width < 10 )) && width=10
 
   # precompute one colored cell per column
@@ -147,6 +150,7 @@ usage: pomo [-s] [command] [args]
   pomo status           show remaining time
   pomo stop             stop the running timer
   pomo today            completed focus blocks today
+  pomo version
   pomo help
 
 durations: 50m, 1h30m, 90s, 2m30s ...
@@ -185,6 +189,7 @@ pomo() {
       rm -f $POMO_DIR/state   # the running bar sees this and aborts
       print -P "%F{244}⏹ stopped%f" ;;
     today)   print "$(_pomo_today) focus blocks today" ;;
+    v|version|-v|--version) print "simple-pomo $POMO_VERSION" ;;
     h|help|-h|--help) _pomo_help ;;
     *) print "pomo: unknown command '$cmd'\n"; _pomo_help; return 1 ;;
   esac
@@ -195,7 +200,7 @@ _pomo() {
   local -a cmds=(
     'work:focus session' 'rest:break' 'cycle:focus/break loop'
     'status:show remaining time' 'stop:stop the running timer'
-    'today:completed focus blocks today' 'help:show usage'
+    'today:completed focus blocks today' 'version:show version' 'help:show usage'
   )
   if (( CURRENT == 2 )); then
     _describe 'command' cmds
@@ -204,4 +209,4 @@ _pomo() {
     _describe 'command' cmds
   fi
 }
-(( $+functions[compdef] )) && compdef _pomo pomo
+if (( $+functions[compdef] )); then compdef _pomo pomo; fi
