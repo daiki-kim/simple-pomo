@@ -88,10 +88,10 @@ _pomo_run() {
   local mode=$1 dur=$2 round=$3 label title msg colors secs end
 
   if [[ $mode == work ]]; then
-    label="⚡ FOCUS";    title="⚡ Focus block complete"; msg="Session closed. Recharge 🔋"
+    label="⚡️ FOCUS";    title="⚡️ Focus block complete"; msg="Session closed. Recharge 🔋"
     colors=$POMO_WORK_COLORS
   else
-    label="🔋 RECHARGE"; title="🔋 Fully charged";        msg="Back to deep work ⚡"
+    label="🔋 RECHARGE"; title="🔋 Fully charged";        msg="Back to deep work ⚡️"
     colors=$POMO_REST_COLORS
   fi
 
@@ -166,7 +166,7 @@ pomo() {
       local -a reply
       _pomo_state || { print "idle · today: $(_pomo_today) focus blocks"; return 0 }
       local left=$(( reply[2] - EPOCHSECONDS )); (( left < 0 )) && left=0
-      local icon=$([[ $reply[1] == work ]] && print "⚡ FOCUS" || print "🔋 RECHARGE")
+      local icon=$([[ $reply[1] == work ]] && print "⚡️ FOCUS" || print "🔋 RECHARGE")
       printf '%s  %02d:%02d left  (%s, ends %s)%s\n' "$icon" $((left/60)) $((left%60)) \
         $reply[3] "$(strftime %H:%M $reply[2])" "${reply[5]:+  ⟳ round $reply[5]}" ;;
     stop)
