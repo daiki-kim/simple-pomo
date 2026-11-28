@@ -12,7 +12,7 @@ A minimal Pomodoro timer for zsh, with a live countdown in the macOS menu bar.
 ```sh
 brew install caarlos0/tap/timer terminal-notifier
 brew install --cask swiftbar   # optional
-git clone <this repo> ~/.config/simple-pomo
+git clone https://github.com/daiki-kim/simple-pomo.git ~/.config/simple-pomo
 ~/.config/simple-pomo/install.sh
 ```
 
