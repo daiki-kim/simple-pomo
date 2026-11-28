@@ -18,20 +18,31 @@ git clone https://github.com/daiki-kim/simple-pomo.git ~/.config/simple-pomo
 
 ## Usage
 
-| Command | |
-|---|---|
-| `work` / `work-s` | focus 50m / 25m |
-| `rest` / `rest-s` | break 10m / 5m |
-| `cycle` / `cycle-s` | focus ↔ break loop (50+10 / 25+5) |
-| `pomo work 1h30m` | any duration (`90s`, `2m30s`, ...) |
+Everything goes through a single `pomo` command (with tab completion).
+
+| Command | Short | |
+|---|---|---|
+| `pomo` | | focus (50m) |
+| `pomo work [dur]` | `w` | focus (50m) |
+| `pomo rest [dur]` | `r` | break (10m) |
+| `pomo cycle [work] [rest]` | `c` | focus ↔ break loop until stopped |
+| `pomo -s <cmd>` | | short presets (25m / 5m), e.g. `pomo -s c` |
+| `pomo status` | | remaining time |
+| `pomo stop` | | stop the running timer (from any tab) |
+| `pomo today` | | completed focus blocks today |
+| `pomo help` | | usage |
+
+Durations: `50m`, `1h30m`, `90s`, `2m30s`, ...
 
 ## Config
 
 Set before the `source` line in `~/.zshrc`:
 
 ```zsh
-export POMO_ICON="$HOME/Pictures/icon.jpeg"   # notification icon
-export POMO_SOUND=Crystal                     # notification sound
+export POMO_WORK=50m  POMO_REST=10m             # default preset
+export POMO_SHORT_WORK=25m  POMO_SHORT_REST=5m  # `pomo -s` preset
+export POMO_ICON="$HOME/Pictures/icon.jpeg"     # notification icon
+export POMO_SOUND=Crystal                       # notification sound
 ```
 
 ## Files

@@ -10,6 +10,14 @@
 STATE="$HOME/.pomo/state"
 LOG="$HOME/.pomo/log"
 FONT="font=Menlo size=13"
+# Stop action (invoked from the menu)
+if [[ $1 == stop && -f $STATE ]]; then
+  read -r _ _ _ pid _ < "$STATE"
+  rm -f "$STATE"   # marks the session as aborted
+  /usr/bin/pkill -TERM -P "$pid" -x timer
+  exit 0
+fi
+
 today=$(grep -c "^$(date +%F) .* work " "$LOG" 2>/dev/null); today=${today:-0}
 
 if [[ -f $STATE ]]; then
@@ -31,10 +39,10 @@ if [[ -f $STATE ]]; then
   echo "Ends at $(date -r "$end" +%H:%M) | $FONT"
   echo "Today: $today focus blocks | $FONT"
   echo "---"
-  echo "⏹ Stop | bash=/usr/bin/pkill param1=-TERM param2=-P param3=$pid param4=-x param5=timer terminal=false refresh=true"
+  echo "⏹ Stop | bash=\"$0\" param1=stop terminal=false refresh=true"
 else
   echo "| sfimage=bolt.horizontal.circle"
   echo "---"
-  echo "Idle — run \`work\` / \`cycle\` | $FONT"
+  echo "Idle — run \`pomo\` | $FONT"
   echo "Today: $today focus blocks | $FONT"
 fi
