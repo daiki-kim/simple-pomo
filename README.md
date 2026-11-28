@@ -1,24 +1,63 @@
 # simple-pomo
 
+[![CI](https://github.com/daiki-kim/simple-pomo/actions/workflows/ci.yml/badge.svg)](https://github.com/daiki-kim/simple-pomo/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A minimal Pomodoro timer for zsh, with a live countdown in the macOS menu bar.
 
-- Gradient progress bar in the terminal (amber→yellow for focus, green for breaks), pure zsh — no extra binaries
-- Tab title shows the current mode
-- macOS notification on completion (none when aborted)
-- Optional [SwiftBar](https://github.com/swiftbar/SwiftBar) plugin: `⚡ 23:41` in the menu bar, with a Stop button
+![demo](docs/demo.gif)
+
+<sub>One `pomo cycle` round, fast-forwarded.</sub>
+
+## Features
+
+- **One command** — `pomo` with subcommands and tab completion
+- **Gradient progress bar** — amber → yellow for focus, green for breaks; pure zsh, no extra binaries
+- **Session log on screen** — finished blocks collapse into one-line summaries
+- **Notifications** on completion (none when aborted)
+- **Menu bar countdown** (optional) — a [SwiftBar](https://github.com/swiftbar/SwiftBar) plugin shows `⚡️ 23:41`, with a Stop button
+
+<img src="docs/swiftbar.png" alt="SwiftBar menu bar plugin">
+
+## Requirements
+
+- macOS (notifications, SwiftBar plugin)
+- zsh 5.x
+- A terminal with 24-bit color support
+- Optional: [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) (falls back to `osascript`), [SwiftBar](https://github.com/swiftbar/SwiftBar)
 
 ## Install
 
 ```sh
-brew install terminal-notifier   # optional (falls back to osascript)
-brew install --cask swiftbar   # optional
+brew install terminal-notifier   # optional
+brew install --cask swiftbar     # optional
 git clone https://github.com/daiki-kim/simple-pomo.git ~/.config/simple-pomo
 ~/.config/simple-pomo/install.sh
 ```
 
-## Usage
+`install.sh` adds a `source` line to `~/.zshrc` and links the SwiftBar plugin. It is safe to run again.
 
-Everything goes through a single `pomo` command (with tab completion).
+<details>
+<summary>Using a plugin manager instead</summary>
+
+The file follows the `*.plugin.zsh` convention, so any manager works.
+
+```zsh
+# oh-my-zsh
+git clone https://github.com/daiki-kim/simple-pomo.git ${ZSH_CUSTOM:-~/.oh-my-zsh/custom}/plugins/simple-pomo
+# then add `simple-pomo` to plugins=(...)
+
+# antidote
+antidote bundle daiki-kim/simple-pomo
+
+# zinit
+zinit light daiki-kim/simple-pomo
+```
+
+For the menu bar, link `swiftbar/pomo.1s.sh` into your SwiftBar plugin folder.
+</details>
+
+## Usage
 
 | Command | Short | |
 |---|---|---|
@@ -30,6 +69,7 @@ Everything goes through a single `pomo` command (with tab completion).
 | `pomo status` | | remaining time |
 | `pomo stop` | | stop the running timer (from any tab; Ctrl-C works too) |
 | `pomo today` | | completed focus blocks today |
+| `pomo version` | | show version |
 | `pomo help` | | usage |
 
 Durations: `50m`, `1h30m`, `90s`, `2m30s`, ...
@@ -51,3 +91,22 @@ export POMO_SOUND=Crystal                       # notification sound
 
 - `~/.pomo/state` — current session (read by the SwiftBar plugin)
 - `~/.pomo/log` — completed sessions
+
+## Uninstall
+
+```sh
+~/.config/simple-pomo/install.sh --uninstall
+rm -rf ~/.config/simple-pomo ~/.pomo
+```
+
+## Development
+
+The demo GIF is generated with [VHS](https://github.com/charmbracelet/vhs):
+
+```sh
+vhs docs/demo/demo.tape
+```
+
+## License
+
+[MIT](LICENSE)
