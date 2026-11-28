@@ -36,13 +36,14 @@ _pomo_secs() {
 
 _pomo_rgb() { print $(( 16#${1[2,3]} )) $(( 16#${1[4,5]} )) $(( 16#${1[6,7]} )) }
 
-# _pomo_bar <label> <end_epoch> <total_secs> <from_hex> <to_hex>
-# Draws a gradient progress bar until the end time.
-# Returns 1 if aborted (Ctrl-C or `pomo stop`).
+# _pomo_bar <icon> <name> <dur> <end_epoch> <total_secs> <from_hex> <to_hex>
+# Draws a gradient progress bar until the end time, then collapses it
+# into a one-line summary. Returns 1 if aborted (Ctrl-C or `pomo stop`).
 _pomo_bar() {
   setopt localoptions localtraps
-  local label=$1 end=$2 total=$3
-  local -a c1=($(_pomo_rgb $4)) c2=($(_pomo_rgb $5)) cells
+  local icon=$1 name=${(r:8:)2} dur=$3 end=$4 total=$5
+  local label="$icon $name"
+  local -a c1=($(_pomo_rgb $6)) c2=($(_pomo_rgb $7)) cells
   local width=$(( COLUMNS > 80 ? 40 : COLUMNS - 40 )) i r g b
   (( width < 10 )) && width=10
 
@@ -69,7 +70,16 @@ _pomo_bar() {
     (( aborted )) && break
     zselect -t 50 2>/dev/null   # 0.5s; Ctrl-C interrupts it
   done
-  print '\e[?25h'      # show cursor + newline
+  # replace the bar with a summary line
+  local span="$(strftime %H:%M $(( end - total ))) → $(strftime %H:%M $EPOCHSECONDS)"
+  if (( aborted )); then
+    printf '\r\e[K\e[38;5;244m⏹ %s  %-4s  %s  aborted at %d%%\e[0m\n' \
+      "$label" $dur "$span" $(( elapsed * 100 / total ))
+  else
+    printf '\r\e[K\e[38;2;%d;%d;%dm✓\e[0m \e[1m%s\e[0m  %-4s  \e[38;5;244m%s\e[0m\n' \
+      $c2[1] $c2[2] $c2[3] "$label" $dur "$span"
+  fi
+  print -n '\e[?25h'   # show cursor
   (( ! aborted ))
 }
 
@@ -85,13 +95,13 @@ _pomo_notify() {
 
 # _pomo_run <work|rest> <dur> [round]
 _pomo_run() {
-  local mode=$1 dur=$2 round=$3 label title msg colors secs end
+  local mode=$1 dur=$2 round=$3 icon name title msg colors secs end
 
   if [[ $mode == work ]]; then
-    label="⚡️ FOCUS";    title="⚡️ Focus block complete"; msg="Session closed. Recharge 🔋"
+    icon="⚡️"; name="FOCUS";    title="⚡️ Focus block complete"; msg="Session closed. Recharge 🔋"
     colors=$POMO_WORK_COLORS
   else
-    label="🔋 RECHARGE"; title="🔋 Fully charged";        msg="Back to deep work ⚡️"
+    icon="🔋"; name="RECHARGE"; title="🔋 Fully charged";        msg="Back to deep work ⚡️"
     colors=$POMO_REST_COLORS
   fi
 
@@ -104,9 +114,9 @@ _pomo_run() {
   mkdir -p $POMO_DIR
   print "$mode $end $dur $$ $round" > $POMO_DIR/state
   trap "rm -f $POMO_DIR/state; print -n '\e]0;\a'" EXIT
-  print -n "\e]0;$label · $dur\a"   # tab title
+  print -n "\e]0;$icon $name · $dur\a"   # tab title
 
-  _pomo_bar "$label" $end $secs ${=colors} || { print -P "%F{244}⏹ aborted%f"; return 1 }
+  _pomo_bar $icon $name $dur $end $secs ${=colors} || return 1
 
   _pomo_notify "$title" "$msg"
   print "$(date '+%F %H:%M') $mode $dur" >> $POMO_DIR/log
