@@ -17,9 +17,7 @@ A minimal Pomodoro timer for zsh, with a live countdown in the macOS menu bar.
 - **Notifications** on completion (none when aborted)
 - **Menu bar countdown** (optional) — a [SwiftBar](https://github.com/swiftbar/SwiftBar) plugin shows `⚡️ 23:41`, with a Stop button
 
-<!-- TODO: menu bar screenshot
-![menu bar](docs/swiftbar.png)
--->
+<img src="docs/swiftbar.png" alt="SwiftBar menu bar plugin">
 
 ## Requirements
 
