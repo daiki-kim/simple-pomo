@@ -50,6 +50,14 @@ if [[ -d /Applications/SwiftBar.app ]]; then
   mkdir -p "$dir"
   ln -sfn "$REPO/swiftbar/pomo.1s.sh" "$dir/pomo.1s.sh"
   echo "✓ linked SwiftBar plugin -> $dir/pomo.1s.sh"
+  # The plugin only shows up while SwiftBar is running
+  if pgrep -xq SwiftBar; then
+    open -g "swiftbar://refreshallplugins"
+    echo "✓ refreshed SwiftBar"
+  else
+    open -a SwiftBar
+    echo "✓ launched SwiftBar (enable \"Launch at Login\" in its preferences to keep it running)"
+  fi
 else
   echo "· SwiftBar not installed (optional): brew install --cask swiftbar"
 fi

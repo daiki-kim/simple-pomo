@@ -35,7 +35,9 @@ git clone https://github.com/daiki-kim/simple-pomo.git ~/.config/simple-pomo
 ~/.config/simple-pomo/install.sh
 ```
 
-`install.sh` adds a `source` line to `~/.zshrc` and links the SwiftBar plugin. It is safe to run again.
+`install.sh` adds a `source` line to `~/.zshrc`, links the SwiftBar plugin and starts SwiftBar. It is safe to run again.
+
+The countdown only shows while SwiftBar is running, so turn on **Launch at Login** in SwiftBar's preferences.
 
 <details>
 <summary>Using a plugin manager instead</summary>
@@ -54,7 +56,7 @@ antidote bundle daiki-kim/simple-pomo
 zinit light daiki-kim/simple-pomo
 ```
 
-For the menu bar, link `swiftbar/pomo.1s.sh` into your SwiftBar plugin folder.
+For the menu bar, link `swiftbar/pomo.1s.sh` into your SwiftBar plugin folder and start SwiftBar (`open -a SwiftBar`).
 </details>
 
 ## Usage
@@ -91,6 +93,15 @@ export POMO_SOUND=Crystal                       # notification sound
 
 - `~/.pomo/state` — current session (read by the SwiftBar plugin)
 - `~/.pomo/log` — completed sessions
+
+## Troubleshooting
+
+**No countdown in the menu bar**
+
+- Make sure SwiftBar is running: `open -a SwiftBar`
+- Check the plugin folder: `defaults read com.ameba.SwiftBar PluginDirectory` should contain `pomo.1s.sh`
+- On MacBooks with a notch, items can hide behind it when the menu bar is crowded. Remove some icons to check.
+- Check that SwiftBar is allowed to show in the menu bar (System Settings → Menu Bar)
 
 ## Uninstall
 
