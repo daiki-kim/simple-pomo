@@ -89,11 +89,9 @@ _pomo_bar() {
 _pomo_notify() {
   local -a args=(-title "$1" -message "$2" -sound "$POMO_SOUND")
   [[ -n $POMO_ICON && -f $POMO_ICON ]] && args+=(-appIcon "$POMO_ICON")
-  if (( $+commands[terminal-notifier] )); then
-    terminal-notifier "${args[@]}"
-  else
-    osascript -e "display notification \"$2\" with title \"$1\" sound name \"$POMO_SOUND\""
-  fi
+  # terminal-notifier can fail (e.g. permission lost after an upgrade); fall back to osascript
+  (( $+commands[terminal-notifier] )) && terminal-notifier "${args[@]}" >/dev/null 2>&1 && return
+  osascript -e "display notification \"$2\" with title \"$1\" sound name \"$POMO_SOUND\""
 }
 
 # _pomo_run <work|rest> <dur> [round]

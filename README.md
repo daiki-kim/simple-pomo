@@ -26,6 +26,12 @@ A minimal Pomodoro timer for zsh, with a live countdown in the macOS menu bar.
 - A terminal with 24-bit color support
 - Optional: [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) (falls back to `osascript`), [SwiftBar](https://github.com/swiftbar/SwiftBar)
 
+If `terminal-notifier` loses its notification permission (this can happen after `brew upgrade`), pomo falls back to `osascript`. To get `terminal-notifier` working again, launch it once so macOS registers it:
+
+```sh
+open -W -n "$(brew --prefix terminal-notifier)/terminal-notifier.app" --args -title pomo -message test
+```
+
 ## Install
 
 ```sh
